@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
-import {  signIn } from "@/lib/api/auth";
+import { signIn } from "@/lib/api/auth";
+import { toast } from "@/hooks/use-toast";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -32,12 +33,21 @@ export default function AdminLoginPage() {
 
       localStorage.setItem("accessToken", authData.accessToken);
       localStorage.setItem("authData", JSON.stringify(authData));
-document.cookie = `accessToken=${authData.accessToken}; path=/; max-age=${60 * 60 * 24 * 7}`; // 7 days
+      document.cookie = `accessToken=${authData.accessToken}; path=/; max-age=${60 * 60 * 24 * 7}`; // 7 days
+      toast({
+        title: "Welcome Admin Test!",
+        description: "Sign-in successful.",
+      });
+
       router.push("/dashboard/landing");
     } catch (submitError: any) {
-      setError(submitError?.message || "Login failed.");
-    }
-    finally {
+     
+      toast({
+        title: "Login Failed",
+        description: submitError?.message || "An error occurred during login.",
+        variant: "destructive",
+      });
+    } finally {
       setLoading(false);
     }
   };
@@ -140,7 +150,7 @@ document.cookie = `accessToken=${authData.accessToken}; path=/; max-age=${60 * 6
               }}
               disabled={loading}
             >
-              { "Sign In"}
+              {"Sign In"}
             </Button>
           </form>
 

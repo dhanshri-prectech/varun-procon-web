@@ -5,6 +5,7 @@ import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { signOut } from "@/lib/api/auth";
+import { toast } from "@/hooks/use-toast";
 
 export default function DashboardLayout({
   children,
@@ -16,8 +17,16 @@ export default function DashboardLayout({
   const handleLogout = async () => {
     try {
       await signOut();
-    } catch (error) {
-      console.log("Logout API failed:", error);
+      toast({
+        title: "Logged Out",
+        description: "You have been successfully logged out.",
+      });
+    } catch (submitError: any) {
+      toast({
+        title: "Logout Failed",
+        description: submitError?.message || "An error occurred during logout.",
+        variant: "destructive",
+      });
     } finally {
       // Remove local storage
       localStorage.removeItem("accessToken");
@@ -86,20 +95,3 @@ export default function DashboardLayout({
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

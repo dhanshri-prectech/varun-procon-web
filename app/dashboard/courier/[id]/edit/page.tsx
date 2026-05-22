@@ -54,10 +54,19 @@ function FormField({
 }
 
 function StyledInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  const isDate = props.type === "date";
+
   return (
     <Input
       {...props}
-      className="h-10 rounded-lg border-gray-200 bg-gray-50 text-sm focus:bg-white focus-visible:ring-1 placeholder:text-gray-300 disabled:opacity-60 disabled:cursor-not-allowed"
+      className={`h-10 rounded-lg border-gray-200 bg-gray-50 text-sm focus:bg-white focus-visible:ring-1 disabled:opacity-60 disabled:cursor-not-allowed
+      ${
+        isDate
+          ? props.value
+            ? "text-gray-700"
+            : "text-gray-400"
+          : "placeholder:text-gray-400 text-gray-700"
+      }`}
       style={{ "--tw-ring-color": PRIMARY } as React.CSSProperties}
     />
   );

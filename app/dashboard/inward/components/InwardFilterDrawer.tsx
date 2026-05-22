@@ -51,10 +51,19 @@ function FilterLabel({ children }: { children: React.ReactNode }) {
 }
 
 function StyledInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  const isDate = props.type === "date";
+
   return (
-    <input
+    <Input
       {...props}
-      className="w-full h-10 rounded-lg border border-gray-200 bg-gray-50 text-sm px-3 focus:outline-none focus:ring-1 focus:bg-white text-gray-700 placeholder:text-gray-300"
+      className={`h-10 rounded-lg border-gray-200 bg-gray-50 text-sm focus:bg-white focus-visible:ring-1 disabled:opacity-60 disabled:cursor-not-allowed
+      ${
+        isDate
+          ? props.value
+            ? "text-gray-700"
+            : "text-gray-400"
+          : "placeholder:text-gray-400 text-gray-700"
+      }`}
       style={{ "--tw-ring-color": PRIMARY } as React.CSSProperties}
     />
   );

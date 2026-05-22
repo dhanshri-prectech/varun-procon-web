@@ -30,6 +30,7 @@ import { getCorrespondenceTypeList } from "@/lib/api/correspondenceType";
 import { getCorrespondentList } from "@/lib/api/correspondent";
 
 import { ApiSelect } from "@/components/ui/ApiSelect";
+import { toast } from "@/hooks/use-toast";
 
 // ─────────────────────────────────────────────────────────────
 
@@ -78,22 +79,24 @@ function FormField({
   );
 }
 
-function StyledInput(
-  props: React.InputHTMLAttributes<HTMLInputElement>
-) {
+function StyledInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  const isDate = props.type === "date";
+
   return (
     <Input
       {...props}
-      className="h-10 rounded-lg border-gray-200 bg-gray-50 text-sm focus:bg-white focus-visible:ring-1 placeholder:text-gray-300 disabled:opacity-60 disabled:cursor-not-allowed"
-      style={
-        {
-          "--tw-ring-color": PRIMARY,
-        } as React.CSSProperties
-      }
+      className={`h-10 rounded-lg border-gray-200 bg-gray-50 text-sm focus:bg-white focus-visible:ring-1 disabled:opacity-60 disabled:cursor-not-allowed
+      ${
+        isDate
+          ? props.value
+            ? "text-gray-700"
+            : "text-gray-400"
+          : "placeholder:text-gray-400 text-gray-700"
+      }`}
+      style={{ "--tw-ring-color": PRIMARY } as React.CSSProperties}
     />
   );
 }
-
 function StyledTextarea(
   props: React.TextareaHTMLAttributes<HTMLTextAreaElement>
 ) {
@@ -183,6 +186,7 @@ export default function EditOutwardPage() {
   const [loading, setLoading] = useState(false);
 
   const [saveError, setSaveError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   // ─────────────────────────────────────────────────────────
 
@@ -263,19 +267,60 @@ export default function EditOutwardPage() {
     (field: keyof typeof emptyForm) =>
     (
       e: React.ChangeEvent<
-        | HTMLInputElement
-        | HTMLSelectElement
-        | HTMLTextAreaElement
-      >
-    ) =>
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >,
+    ) => {
+      const value = e.target.value;
+
       setForm((prev) => ({
         ...prev,
-        [field]: e.target.value,
+        [field]: value,
       }));
 
+      clearError(field);
+    };
+
+     const clearError = (field: keyof typeof emptyForm) => {
+    if (errors[field]) {
+      setErrors((prev) => ({
+        ...prev,
+        [field]: "",
+      }));
+    }
+  };
   // ─────────────────────────────────────────────────────────
 
   const handleSave = async () => {
+     const newErrors: Record<string, string> = {};
+
+  if (!form.correspondenceDate)
+    newErrors.correspondenceDate = "Correspondence date is required";
+
+  if (!form.correspondenceType)
+    newErrors.correspondenceType = "Correspondence type is required";
+
+  if (!form.company)
+    newErrors.company = "Company is required";
+
+  if (!form.plant)
+    newErrors.plant = "Plant / Project is required";
+
+  if (!form.subject.trim())
+    newErrors.subject = "Subject is required";
+
+  if (!form.correspondentId)
+    newErrors.correspondentId = "Recipient is required";
+
+  if (!form.sendBy.trim())
+    newErrors.sendBy = "Send by is required";
+
+  if (!form.sendDate)
+    newErrors.sendDate = "Send date is required";
+
+  setErrors(newErrors);
+
+  if (Object.keys(newErrors).length > 0) return;
+
     setLoading(true);
     setSaveError("");
 
@@ -337,14 +382,22 @@ export default function EditOutwardPage() {
         attachment:
           uploadedPath ?? undefined,
       });
-
+ toast({
+        title: "Document updated",
+        description: "The outward document has been successfully updated.",
+      });
       router.push("/dashboard/outward");
+      
     } catch (err: any) {
       console.error("Update error:", err);
 
-      setSaveError(
-        "Failed to update document. Please try again."
-      );
+     toast({
+        title: "Failed to Update Outward",
+        description:
+          err?.message ||
+          "An error occurred while updating the outward document.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -431,7 +484,7 @@ export default function EditOutwardPage() {
             title="Correspondence Info"
           />
 
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-3 gap-5">
             <FormField
               label="Correspondence No."
               required
@@ -454,6 +507,11 @@ export default function EditOutwardPage() {
                   "correspondenceDate"
                 )}
               />
+                {errors.correspondenceDate && (
+      <p className="text-xs text-red-500">
+        {errors.correspondenceDate}
+      </p>
+    )}
             </FormField>
 
             <FormField
@@ -476,6 +534,11 @@ export default function EditOutwardPage() {
                   }))
                 }
               />
+              {errors.correspondenceType && (
+  <p className="text-xs text-red-500">
+    {errors.correspondenceType}
+  </p>
+)}
             </FormField>
 
             <FormField
@@ -497,6 +560,11 @@ export default function EditOutwardPage() {
                   }))
                 }
               />
+              {errors.company && (
+  <p className="text-xs text-red-500">
+    {errors.company}
+  </p>
+)}
             </FormField>
 
             <FormField
@@ -518,6 +586,11 @@ export default function EditOutwardPage() {
                   }))
                 }
               />
+              {errors.plant && (
+  <p className="text-xs text-red-500">
+    {errors.plant}
+  </p>
+)}
             </FormField>
 
             <FormField label="Subject" required>
@@ -526,6 +599,11 @@ export default function EditOutwardPage() {
                 value={form.subject}
                 onChange={set("subject")}
               />
+              {errors.subject && (
+  <p className="text-xs text-red-500">
+    {errors.subject}
+  </p>
+)}
             </FormField>
 
             <FormField label="Description">
@@ -565,6 +643,11 @@ export default function EditOutwardPage() {
                   }))
                 }
               />
+              {errors.correspondentId && (
+  <p className="text-xs text-red-500">
+    {errors.correspondentId}
+  </p>
+)}
             </FormField>
 
            <FormField label="Send By" required>
@@ -573,6 +656,11 @@ export default function EditOutwardPage() {
                 value={form.sendBy}
                 onChange={set("sendBy")}
               />
+              {errors.sendBy && (
+  <p className="text-xs text-red-500">
+    {errors.sendBy}
+  </p>
+)}
             </FormField>
 
             <FormField
@@ -584,6 +672,11 @@ export default function EditOutwardPage() {
                 value={form.sendDate}
                 onChange={set("sendDate")}
               />
+              {errors.sendDate && (
+  <p className="text-xs text-red-500">
+    {errors.sendDate}
+  </p>
+)}
             </FormField>
 
             <FormField label="Courier Name">

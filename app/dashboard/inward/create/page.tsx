@@ -25,6 +25,7 @@ import { getCorrespondenceTypeList } from "@/lib/api/correspondenceType";
 import { getCorrespondentList } from "@/lib/api/correspondent";
 import { ApiSelect } from "@/components/ui/ApiSelect";
 import { createInward } from "@/lib/api/inward";
+import { toast } from "@/hooks/use-toast";
 const fetchCompanies = () => getCompanyList();
 const fetchPlants = () => getPlantList();
 const fetchCouriers = () => getCourierList();
@@ -63,17 +64,24 @@ function FormField({
     </div>
   );
 }
-
 function StyledInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  const isDate = props.type === "date";
+
   return (
     <Input
       {...props}
-      className="h-10 rounded-lg border-gray-200 bg-gray-50 text-sm focus:bg-white focus-visible:ring-1 placeholder:text-gray-300 disabled:opacity-60 disabled:cursor-not-allowed"
+      className={`h-10 rounded-lg border-gray-200 bg-gray-50 text-sm focus:bg-white focus-visible:ring-1 disabled:opacity-60 disabled:cursor-not-allowed
+      ${
+        isDate
+          ? props.value
+            ? "black"
+            : "text-gray-400"
+          : "placeholder:text-gray-400 text-gray-700"
+      }`}
       style={{ "--tw-ring-color": PRIMARY } as React.CSSProperties}
     />
   );
 }
-
 function StyledSelect({
   children,
   ...props
@@ -155,14 +163,22 @@ export default function CreateInwardPage() {
       e: React.ChangeEvent<
         HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
       >,
-    ) =>
-      setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    ) => {
+      const value = e.target.value;
 
-  const handleClear = () => {
-    setForm(defaultForm);
-    setFileName(null);
-  };
+      setForm((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
 
+      // ✅ Clear error immediately when user types/selects
+      if (value.trim() !== "") {
+        setErrors((prev) => ({
+          ...prev,
+          [field]: "",
+        }));
+      }
+    };
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
@@ -180,8 +196,8 @@ export default function CreateInwardPage() {
 
     if (!form.sendBy) newErrors.sendBy = "Sender correspondent is required";
 
-    if (!form.receivedBy.trim())
-      newErrors.receivedBy = "Received by is required";
+    if (!form.recipientName)
+      newErrors.recipientName = "Recipient name is required";
 
     if (!form.receiveDate) newErrors.receiveDate = "Receive date is required";
 
@@ -219,8 +235,19 @@ export default function CreateInwardPage() {
       });
 
       router.push("/dashboard/inward");
+      toast({
+        title: "Inward Created",
+        description: "The inward document has been created successfully.",
+      });
     } catch (err: any) {
       console.error("Failed to create inward:", err);
+      toast({
+        title: "Failed to Create Inward",
+        description:
+          err?.message ||
+          "An error occurred while creating the inward document.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -281,12 +308,18 @@ export default function CreateInwardPage() {
                 onChange={(val) =>
                   setForm((f) => ({ ...f, correspondenceType: val }))
                 }
+                onClearError={() =>
+                  setErrors((prev) => ({
+                    ...prev,
+                    correspondenceType: "",
+                  }))
+                }
               />
               {errors.correspondenceType && (
-  <p className="text-xs text-red-500">
-    {errors.correspondenceType}
-  </p>
-)}
+                <p className="text-xs text-red-500">
+                  {errors.correspondenceType}
+                </p>
+              )}
             </FormField>
             <FormField
               label="Sender's Letter No."
@@ -304,12 +337,16 @@ export default function CreateInwardPage() {
                 placeholder="Select company…"
                 value={form.company}
                 onChange={(val) => setForm((f) => ({ ...f, company: val }))}
+                onClearError={() =>
+                  setErrors((prev) => ({
+                    ...prev,
+                    company: "",
+                  }))
+                }
               />
               {errors.company && (
-  <p className="text-xs text-red-500">
-    {errors.company}
-  </p>
-)}
+                <p className="text-xs text-red-500">{errors.company}</p>
+              )}
             </FormField>
             <FormField label="Plant / Project" required>
               <ApiSelect
@@ -321,12 +358,16 @@ export default function CreateInwardPage() {
                 placeholder="Select plant…"
                 value={form.plant}
                 onChange={(val) => setForm((f) => ({ ...f, plant: val }))}
+                onClearError={() =>
+                  setErrors((prev) => ({
+                    ...prev,
+                    plant: "",
+                  }))
+                }
               />
               {errors.plant && (
-  <p className="text-xs text-red-500">
-    {errors.plant}
-  </p>
-)}
+                <p className="text-xs text-red-500">{errors.plant}</p>
+              )}
             </FormField>
             <FormField label="Subject" required>
               <StyledInput
@@ -335,10 +376,8 @@ export default function CreateInwardPage() {
                 onChange={set("subject")}
               />
               {errors.subject && (
-  <p className="text-xs text-red-500">
-    {errors.subject}
-  </p>
-)}
+                <p className="text-xs text-red-500">{errors.subject}</p>
+              )}
             </FormField>{" "}
             <FormField label="Description">
               <StyledTextarea
@@ -366,14 +405,18 @@ export default function CreateInwardPage() {
                 placeholder="Select correspondent…"
                 value={form.sendBy}
                 onChange={(val) => setForm((f) => ({ ...f, sendBy: val }))}
+                onClearError={() =>
+                  setErrors((prev) => ({
+                    ...prev,
+                    sendBy: "",
+                  }))
+                }
               />
               {errors.sendBy && (
-  <p className="text-xs text-red-500">
-    {errors.sendBy}
-  </p>
-)}
+                <p className="text-xs text-red-500">{errors.sendBy}</p>
+              )}
             </FormField>
-            <FormField label="Recipient Name">
+            <FormField label="Recipient Name" required>
               <ApiSelect
                 apiFn={fetchCorrespondents}
                 mapOption={(p) => ({
@@ -385,7 +428,16 @@ export default function CreateInwardPage() {
                 onChange={(val) =>
                   setForm((f) => ({ ...f, recipientName: val }))
                 }
+                onClearError={() =>
+                  setErrors((prev) => ({
+                    ...prev,
+                    recipientName: "",
+                  }))
+                }
               />
+              {errors.recipientName && (
+                <p className="text-xs text-red-500">{errors.recipientName}</p>
+              )}
             </FormField>
             <FormField label="Received By" required>
               <StyledInput
@@ -393,11 +445,7 @@ export default function CreateInwardPage() {
                 value={form.receivedBy}
                 onChange={set("receivedBy")}
               />
-              {errors.receivedBy && (
-  <p className="text-xs text-red-500">
-    {errors.receivedBy}
-  </p>
-)}
+              
             </FormField>
             <FormField label="Receive Date" required>
               <StyledInput
@@ -406,10 +454,8 @@ export default function CreateInwardPage() {
                 onChange={set("receiveDate")}
               />
               {errors.receiveDate && (
-  <p className="text-xs text-red-500">
-    {errors.receiveDate}
-  </p>
-)}
+                <p className="text-xs text-red-500">{errors.receiveDate}</p>
+              )}
             </FormField>
             <FormField label="Courier Name">
               <ApiSelect
@@ -421,8 +467,13 @@ export default function CreateInwardPage() {
                 placeholder="Select courier…"
                 value={form.courierName}
                 onChange={(val) => setForm((f) => ({ ...f, courierName: val }))}
+                onClearError={() =>
+                  setErrors((prev) => ({
+                    ...prev,
+                    courierName: "",
+                  }))
+                }
               />
-              
             </FormField>
             <FormField label="Docket No." hint="Tracking / AWB number">
               <StyledInput

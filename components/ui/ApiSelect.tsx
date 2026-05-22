@@ -23,6 +23,7 @@ interface ApiSelectProps {
   onChange: (value: string) => void;
   disabled?: boolean;
   className?: string;
+  onClearError?: () => void
 }
 
 const PRIMARY = "#C21D2E";
@@ -33,6 +34,7 @@ export function ApiSelect({
   placeholder = "Select...",
   value,
   onChange,
+  onClearError,
   disabled,
   className,
 }: ApiSelectProps) {
@@ -58,16 +60,26 @@ export function ApiSelect({
   }, [apiFn]);
 
   return (
-    <Select value={value} onValueChange={onChange} disabled={disabled || loading}>
+    <Select
+  value={value}
+  onValueChange={(val) => {
+    onChange(val);
+
+    // ✅ auto clear error
+    onClearError?.();
+  }}
+  disabled={disabled || loading}
+>
       <SelectTrigger
-        className={`w-full h-10 rounded-lg border-gray-200 bg-gray-50 text-sm focus:bg-white focus-visible:ring-1 placeholder:text-gray-300 ${className ?? ""}`}
+        className={`w-full h-10 rounded-lg border-gray-200 bg-gray-50 text-sm focus:bg-white focus-visible:ring-1 data-[placeholder]:text-gray-400 ${className ?? ""}`}
         style={{ "--tw-ring-color": PRIMARY } as React.CSSProperties}
       >
         <SelectValue
+        className=""
           placeholder={loading ? "Loading..." : error ? error : placeholder}
         />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent  className={` rounded-lg border-gray-200 bg-gray-50 text-sm`}>
         {options.map((opt) => (
           <SelectItem key={opt.value} value={opt.value}>
             {opt.label}
@@ -77,3 +89,5 @@ export function ApiSelect({
     </Select>
   );
 }
+
+//#EEF0F2

@@ -73,8 +73,9 @@ export default function DashboardPage() {
         </div>
 
         {/* Greeting */}
-        <p className="text-sm font-medium mb-2" style={{ color: LGRAY }}>
-          {greeting} 👋
+        <p className="text-sm font-medium mb-2 flex flex-col" style={{ color: LGRAY }}>
+          {greeting} 🙏
+          <span>Namaste</span>
         </p>
 
         {/* Main headline */}
